@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dylan Poop Simulator</title>
+<style>
+  :root {
+    --bg: #fdf3dc; --ink: #3b2a1a; --card: #fffaf0; --brown: #7a4a21;
+    --good: #3fa34d; --warn: #f0a020; --bad: #d8402f; --line: #e3cfa6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+    min-height: 100vh; display: flex; justify-content: center; padding: 16px;
+  }
+  main { width: 100%; max-width: 560px; }
+  h1 { text-align: center; margin: 4px 0 2px; font-size: 1.9rem; }
+  .sub { text-align: center; margin: 0 0 12px; opacity: .7; font-size: .9rem; }
+  .card { background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+  .stats { display: flex; justify-content: space-around; text-align: center; font-size: .85rem; }
+  .stats b { display: block; font-size: 1.5rem; }
+
+  .stage { position: relative; height: 230px; overflow: hidden; background: linear-gradient(#cfeaff 0 70%, #c9b08a 70%); }
+  #dylan { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); font-size: 100px; line-height: 1; transition: transform .1s; }
+  #dylan.shake { animation: shake .12s infinite; }
+  #dylan.relief { animation: bounce .6s; }
+  #bubble { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px 12px; font-size: .9rem; white-space: nowrap; max-width: 95%; overflow: hidden; text-overflow: ellipsis; }
+  #toilet { position: absolute; bottom: 18px; right: 12px; font-size: 56px; opacity: .9; }
+  .fx { position: absolute; font-size: 36px; pointer-events: none; animation: rise 1.2s ease-out forwards; }
+  @keyframes rise { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-110px) scale(1.6); } }
+  @keyframes shake { 0%,100% { transform: translateX(calc(-50% - 3px)); } 50% { transform: translateX(calc(-50% + 3px)); } }
+  @keyframes bounce { 0%,100% { transform: translateX(-50%) translateY(0); } 40% { transform: translateX(-50%) translateY(-30px); } }
+
+  .meter-label { display: flex; justify-content: space-between; font-size: .85rem; margin-bottom: 4px; }
+  .meter { position: relative; height: 28px; background: #eadfc4; border-radius: 14px; overflow: hidden; border: 2px solid var(--ink); }
+  #fill { height: 100%; width: 0; background: var(--good); transition: width .15s, background .2s; }
+  #zone { position: absolute; top: 0; bottom: 0; left: 60%; width: 25%; background: repeating-linear-gradient(45deg, rgba(0,0,0,.18) 0 6px, transparent 6px 12px); pointer-events: none; }
+  .hint { font-size: .75rem; opacity: .65; margin-top: 4px; }
+
+  .foods { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+  button {
+    font: inherit; cursor: pointer; border: 3px solid var(--ink); border-radius: 14px;
+    background: #fff; padding: 8px 4px; box-shadow: 0 4px 0 var(--ink); transition: transform .05s, box-shadow .05s;
+  }
+  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .foods button { font-size: .8rem; }
+  .foods button span { display: block; font-size: 1.9rem; }
+  #go { width: 100%; font-size: 1.4rem; padding: 14px; background: var(--brown); color: #fff; margin-top: 10px; }
+  #log { height: 110px; overflow-y: auto; font-size: .85rem; line-height: 1.5; }
+  #log div { border-bottom: 1px dashed var(--line); padding: 2px 0; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; font-size: .8rem; }
+  .badge { padding: 3px 9px; border-radius: 999px; border: 2px solid var(--line); opacity: .4; }
+  .badge.on { opacity: 1; background: #fff3b0; border-color: var(--warn); }
+
+  #over { display: none; text-align: center; }
+  #over.show { display: block; }
+  #over h2 { margin: 4px 0; color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>💩 Dylan Poop Simulator 💩</h1>
+  <p class="sub">Feed Dylan. Wait for the pressure. Hit the toilet in the green zone. Don't be late.</p>
+
+  <div class="card stats">
+    <div><b id="sPoops">0</b>Perfect poops</div>
+    <div><b id="sStreak">0</b>Streak</div>
+    <div><b id="sScore">0</b>Score</div>
+    <div><b id="sBest">0</b>Best</div>
+  </div>
+
+  <div class="card stage" id="stage">
+    <div id="bubble">Dylan is feeling fine 🙂</div>
+    <div id="dylan">🧍</div>
+    <div id="toilet">🚽</div>
+  </div>
+
+  <div class="card">
+    <div class="meter-label"><span>🌀 Bathroom urgency</span><span id="pct">0%</span></div>
+    <div class="meter"><div id="fill"></div><div id="zone"></div></div>
+    <div class="hint">Flush in the striped zone for max points. Too early = false alarm. 100% = disaster.</div>
+  </div>
+
+  <div class="card">
+    <div class="foods" id="foods"></div>
+    <button id="go">🚽 GO!</button>
+  </div>
+
+  <div class="card"><div id="log"></div></div>
+
+  <div class="card">
+    <div style="margin-bottom:6px;font-size:.85rem">🏆 Achievements</div>
+    <div class="badges" id="badges"></div>
+  </div>
+
+  <div class="card" id="over">
+    <h2>💥 ACCIDENT 💥</h2>
+    <p id="overMsg"></p>
+    <button id="again" style="padding:10px 20px">Try again</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const FOODS = [
+    { id: 'salad',   e: '🥗', n: 'Salad',    p: 8,  d: 6000 },
+    { id: 'burger',  e: '🍔', n: 'Burger',   p: 16, d: 4500 },
+    { id: 'burrito', e: '🌯', n: 'Burrito',  p: 22, d: 3500 },
+    { id: 'beans',   e: '🫘', n: 'Beans',    p: 26, d: 3000 },
+    { id: 'coffee',  e: '☕', n: 'Coffee',   p: 12, d: 1500 },
+    { id: 'chili',   e: '🌶️', n: 'Ghost chili', p: 35, d: 2000 },
+  ];
+  const ACH = [
+    ['first',   '🥇 First poop',          s => s.poops >= 1],
+    ['five',    '🎯 5 perfect poops',     s => s.poops >= 5],
+    ['streak3', '🔥 3 streak',            s => s.streak >= 3],
+    ['bean',    '🫘 Bean master',         s => s.eaten.beans >= 5],
+    ['spicy',   '🌶️ Hot seat',            s => s.eaten.chili >= 3],
+    ['close',   '😰 Cut it close (95%+)', s => s.closeCall],
+    ['fake',    '🚨 False alarm',         s => s.falseAlarm],
+    ['hund',    '💯 100 points',          s => s.score >= 100],
+  ];
+  const $ = id => document.getElementById(id);
+  const save = JSON.parse(localStorage.getItem('dps') || '{}');
+  let s, queue, loop, last, ach = new Set(save.ach || []), best = save.best || 0;
+
+  const fresh = () => ({ pressure: 0, poops: 0, streak: 0, score: 0, over: false,
+    eaten: Object.fromEntries(FOODS.map(f => [f.id, 0])), closeCall: false, falseAlarm: false });
+
+  // --- sound ---
+  let ac;
+  function tone(f0, f1, dur, type = 'sawtooth', vol = .15) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(g).connect(ac.destination); o.start(); o.stop(t + dur);
+    } catch (e) {}
+  }
+  const sfx = {
+    eat: () => tone(500, 800, .12, 'square', .08),
+    rumble: () => tone(90, 50, .4, 'sawtooth', .12),
+    plop: () => { tone(300, 60, .25, 'sine', .25); setTimeout(() => tone(200, 50, .2, 'sine', .2), 150); },
+    flush: () => tone(900, 100, .9, 'sawtooth', .08),
+    bad: () => tone(200, 40, .8, 'sawtooth', .2),
+  };
+
+  // --- ui ---
+  const say = t => $('bubble').textContent = t;
+  function log(t) {
+    const d = document.createElement('div'); d.textContent = t;
+    $('log').prepend(d);
+  }
+  function fx(emoji) {
+    const el = document.createElement('div'); el.className = 'fx'; el.textContent = emoji;
+    el.style.left = (35 + Math.random() * 30) + '%'; el.style.bottom = '70px';
+    $('stage').appendChild(el); setTimeout(() => el.remove(), 1200);
+  }
+  function renderBadges() {
+    $('badges').innerHTML = ACH.map(a => `<span class="badge ${ach.has(a[0]) ? 'on' : ''}">${a[1]}</span>`).join('');
+  }
+  function checkAch() {
+    ACH.forEach(([id, name, test]) => {
+      if (!ach.has(id) && test(s)) {
+        ach.add(id); log('🏆 Unlocked: ' + name); renderBadges();
+        localStorage.setItem('dps', JSON.stringify({ ach: [...ach], best }));
+      }
+    });
+  }
+  function renderStats() {
+    $('sPoops').textContent = s.poops; $('sStreak').textContent = s.streak;
+    $('sScore').textContent = s.score; $('sBest').textContent = best;
+  }
+
+  function mood(p) {
+    if (p < 15) return ['🧍', 'Dylan is feeling fine 🙂'];
+    if (p < 40) return ['🧍', 'Dylan feels a little gurgle…'];
+    if (p < 60) return ['😬', 'Dylan is getting uncomfortable.'];
+    if (p < 85) return ['😖', 'Dylan: "I should probably go."'];
+    if (p < 95) return ['😰', 'DYLAN: "RIGHT. NOW."'];
+    return ['🥵', 'DYLAN IS HOLDING ON FOR DEAR LIFE'];
+  }
+
+  // --- game ---
+  function eat(f) {
+    if (s.over) return;
+    s.eaten[f.id]++; sfx.eat(); fx(f.e);
+    log(`Dylan eats ${f.n.toLowerCase()} ${f.e}`);
+    queue.push({ at: performance.now() + f.d, p: f.p });
+    checkAch();
+  }
+
+  function go() {
+    if (s.over) return;
+    const p = s.pressure;
+    if (p < 15) {
+      s.falseAlarm = true; s.streak = 0; s.score = Math.max(0, s.score - 5);
+      log('🚨 False alarm. Dylan sat there for nothing. (-5)'); say('Dylan stares at the wall. 😐');
+      sfx.flush(); fx('💨');
+    } else {
+      const inZone = p >= 60 && p <= 85;
+      let pts = Math.round(p / 4);
+      if (inZone) pts += 15;
+      if (p >= 95) { s.closeCall = true; pts += 25; }
+      s.streak++; s.poops++;
+      pts += Math.min(s.streak, 10) * 2;
+      s.score += pts;
+      const verdict = p >= 95 ? 'JUST in time!! 😰' : inZone ? 'Perfect timing! 😌' : p < 60 ? 'A bit early, but fine.' : 'Cutting it close!';
+      log(`💩 ${Math.round(p)}% — ${verdict} +${pts}`);
+      say(inZone ? 'Ahhhh. Sweet relief. 😌' : 'Mission accomplished. 💩');
+      sfx.plop(); setTimeout(sfx.flush, 500);
+      fx('💩'); setTimeout(() => fx('💩'), 150); setTimeout(() => fx('🚽'), 300);
+      $('dylan').classList.add('relief'); setTimeout(() => $('dylan').classList.remove('relief'), 650);
+      $('dylan').textContent = '😌';
+    }
+    s.pressure = 0;
+    if (s.score > best) best = s.score;
+    localStorage.setItem('dps', JSON.stringify({ ach: [...ach], best }));
+    checkAch(); renderStats(); draw();
+  }
+
+  function accident() {
+    s.over = true; sfx.bad();
+    $('dylan').textContent = '😱'; $('dylan').classList.remove('shake');
+    say('Oh no.'); fx('💩'); fx('💦'); fx('😱');
+    $('overMsg').textContent = `Dylan had ${s.poops} perfect poop${s.poops === 1 ? '' : 's'} and scored ${s.score}. Then… this happened.`;
+    $('over').classList.add('show');
+    log('💥 ACCIDENT. Dylan did not make it.');
+    document.querySelectorAll('button').forEach(b => { if (b.id !== 'again') b.disabled = true; });
+  }
+
+  function draw() {
+    const p = Math.min(100, s.pressure);
+    $('fill').style.width = p + '%';
+    $('fill').style.background = p < 60 ? 'var(--good)' : p < 85 ? 'var(--warn)' : 'var(--bad)';
+    $('pct').textContent = Math.round(p) + '%';
+    if (!s.over) {
+      const [face, text] = mood(p);
+      if (!$('dylan').classList.contains('relief')) $('dylan').textContent = face;
+      if (p > 15 || !$('bubble').textContent.startsWith('Ahhh')) say(text);
+      $('dylan').classList.toggle('shake', p >= 85);
+    }
+  }
+
+  let rumbleAt = 0;
+  function tick(now) {
+    const dt = Math.min(100, now - last) / 1000; last = now;
+    if (!s.over) {
+      // digest queued food
+      queue = queue.filter(q => {
+        if (now >= q.at) { s.pressure += q.p; if (q.p >= 22) fx('💨'); return false; }
+        return true;
+      });
+      // slow natural buildup once there's anything in the system
+      if (s.pressure > 0) s.pressure += dt * 0.6;
+      if (s.pressure >= 60 && now > rumbleAt) { sfx.rumble(); rumbleAt = now + 2500; }
+      if (s.pressure >= 100) { s.pressure = 100; draw(); accident(); }
+      else draw();
+    }
+    loop = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    cancelAnimationFrame(loop);
+    s = fresh(); queue = []; last = performance.now();
+    $('over').classList.remove('show'); $('log').innerHTML = '';
+    document.querySelectorAll('button').forEach(b => b.disabled = false);
+    log('Dylan wakes up. It is a beautiful day. 🌞');
+    renderStats(); renderBadges(); draw();
+    loop = requestAnimationFrame(tick);
+  }
+
+  $('foods').innerHTML = FOODS.map(f => `<button data-id="${f.id}"><span>${f.e}</span>${f.n}</button>`).join('');
+  $('foods').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (b) eat(FOODS.find(f => f.id === b.dataset.id));
+  });
+  $('go').addEventListener('click', go);
+  $('again').addEventListener('click', start);
+  addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); go(); } });
+  start();
+})();
+</script>
+</body>
+</html>

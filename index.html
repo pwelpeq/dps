@@ -7,281 +7,660 @@
 <style>
   :root {
     --bg: #fdf3dc; --ink: #3b2a1a; --card: #fffaf0; --brown: #7a4a21;
-    --good: #3fa34d; --warn: #f0a020; --bad: #d8402f; --line: #e3cfa6;
+    --good: #3fa34d; --warn: #f0a020; --bad: #d8402f; --line: #e3cfa6; --blue: #3b82c4; --pink: #e0658f; --yel: #e8b923;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
-    min-height: 100vh; display: flex; justify-content: center; padding: 16px;
-  }
-  main { width: 100%; max-width: 560px; }
-  h1 { text-align: center; margin: 4px 0 2px; font-size: 1.9rem; }
-  .sub { text-align: center; margin: 0 0 12px; opacity: .7; font-size: .9rem; }
-  .card { background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
-  .stats { display: flex; justify-content: space-around; text-align: center; font-size: .85rem; }
-  .stats b { display: block; font-size: 1.5rem; }
-
-  .stage { position: relative; height: 230px; overflow: hidden; background: linear-gradient(#cfeaff 0 70%, #c9b08a 70%); }
-  #dylan { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); font-size: 100px; line-height: 1; transition: transform .1s; }
-  #dylan.shake { animation: shake .12s infinite; }
-  #dylan.relief { animation: bounce .6s; }
-  #bubble { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px 12px; font-size: .9rem; white-space: nowrap; max-width: 95%; overflow: hidden; text-overflow: ellipsis; }
-  #toilet { position: absolute; bottom: 18px; right: 12px; font-size: 56px; opacity: .9; }
-  .fx { position: absolute; font-size: 36px; pointer-events: none; animation: rise 1.2s ease-out forwards; }
-  @keyframes rise { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-110px) scale(1.6); } }
-  @keyframes shake { 0%,100% { transform: translateX(calc(-50% - 3px)); } 50% { transform: translateX(calc(-50% + 3px)); } }
-  @keyframes bounce { 0%,100% { transform: translateX(-50%) translateY(0); } 40% { transform: translateX(-50%) translateY(-30px); } }
-
-  .meter-label { display: flex; justify-content: space-between; font-size: .85rem; margin-bottom: 4px; }
-  .meter { position: relative; height: 28px; background: #eadfc4; border-radius: 14px; overflow: hidden; border: 2px solid var(--ink); }
-  #fill { height: 100%; width: 0; background: var(--good); transition: width .15s, background .2s; }
-  #zone { position: absolute; top: 0; bottom: 0; left: 60%; width: 25%; background: repeating-linear-gradient(45deg, rgba(0,0,0,.18) 0 6px, transparent 6px 12px); pointer-events: none; }
-  .hint { font-size: .75rem; opacity: .65; margin-top: 4px; }
-
-  .foods { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
-  button {
-    font: inherit; cursor: pointer; border: 3px solid var(--ink); border-radius: 14px;
-    background: #fff; padding: 8px 4px; box-shadow: 0 4px 0 var(--ink); transition: transform .05s, box-shadow .05s;
-  }
-  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif; min-height: 100vh; display: flex; justify-content: center; padding: 12px; user-select: none; }
+  main { width: 100%; max-width: 620px; }
+  h1 { text-align: center; margin: 2px 0 8px; font-size: 1.7rem; }
+  h2 { margin: 4px 0 8px; }
+  .card { background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 12px; margin-bottom: 10px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { flex: 1; padding: 6px 2px; font-size: .85rem; box-shadow: 0 3px 0 var(--ink); }
+  .tabs button.on { background: var(--yel); }
+  button { font: inherit; cursor: pointer; border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 8px 6px; box-shadow: 0 4px 0 var(--ink); transition: transform .05s, box-shadow .05s; color: var(--ink); touch-action: manipulation; }
+  button:active:not(:disabled), button.held { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   button:disabled { opacity: .45; cursor: not-allowed; }
-  .foods button { font-size: .8rem; }
-  .foods button span { display: block; font-size: 1.9rem; }
-  #go { width: 100%; font-size: 1.4rem; padding: 14px; background: var(--brown); color: #fff; margin-top: 10px; }
-  #log { height: 110px; overflow-y: auto; font-size: .85rem; line-height: 1.5; }
+  .hud { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: .9rem; }
+  .hud b { font-size: 1rem; }
+
+  /* stage */
+  .stage { position: relative; height: 210px; overflow: hidden; padding: 0; }
+  .stage.hit { animation: stageshake .4s; }
+  @keyframes stageshake { 0%,100% { transform: none; } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(4px, -2px); } }
+  #props { position: absolute; inset: 0 0 80px 0; display: flex; justify-content: space-around; align-items: center; font-size: 38px; opacity: .55; }
+  #night { position: absolute; inset: 0; background: #0a1030; opacity: 0; pointer-events: none; }
+  #locTag { position: absolute; top: 8px; left: 10px; font-weight: bold; background: #fffd; padding: 2px 10px; border-radius: 12px; font-size: .85rem; }
+  #chip { position: absolute; top: 8px; right: 10px; background: #fffd; padding: 2px 10px; border-radius: 12px; font-size: .8rem; display: none; }
+  #bubble { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 3px 12px; font-size: .85rem; white-space: nowrap; max-width: 96%; overflow: hidden; text-overflow: ellipsis; z-index: 3; }
+  #dylan { position: absolute; bottom: 30px; font-size: 72px; line-height: 1; transform: translateX(-50%); transition: left .3s linear; z-index: 2; }
+  #dylan.shake { animation: shake .12s infinite; }
+  #dylan.clench { filter: drop-shadow(0 0 8px var(--bad)); font-size: 66px; }
+  #dylan.relief { animation: bounce .6s; }
+  #toilet { position: absolute; bottom: 20px; right: 4%; font-size: 56px; }
+  .fx { position: absolute; font-size: 34px; pointer-events: none; animation: rise 1.2s ease-out forwards; z-index: 4; }
+  @keyframes rise { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-110px) scale(1.6); } }
+  @keyframes shake { 0%,100% { margin-left: -3px; } 50% { margin-left: 3px; } }
+  @keyframes bounce { 0%,100% { margin-bottom: 0; } 40% { margin-bottom: 30px; } }
+  #banner { position: absolute; inset: 70px 0 auto 0; text-align: center; font-size: 2rem; font-weight: bold; color: var(--bad); text-shadow: 0 2px 0 #fff, 0 0 12px #fff; display: none; z-index: 5; }
+
+  /* meters */
+  .meters { display: grid; gap: 7px; }
+  .m { display: grid; grid-template-columns: 94px 1fr 44px; align-items: center; gap: 6px; font-size: .8rem; }
+  .bar { position: relative; height: 20px; background: #eadfc4; border-radius: 10px; overflow: hidden; border: 2px solid var(--ink); }
+  .bar > i { position: absolute; left: 0; top: 0; bottom: 0; transition: width .15s; }
+  .bar > .inc { background: repeating-linear-gradient(90deg, #c9a46a 0 4px, #e6cfa4 4px 8px); opacity: .85; }
+  .zone { position: absolute; top: 0; bottom: 0; left: 55%; width: 35%; background: repeating-linear-gradient(45deg, rgba(0,0,0,.2) 0 5px, transparent 5px 10px); pointer-events: none; }
+  .m.big { grid-template-columns: 94px 1fr 44px; }
+  .m.big .bar { height: 28px; }
+
+  /* actions */
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > button { flex: 1; min-width: 110px; }
+  #find { background: var(--brown); color: #fff; font-size: 1.05rem; flex: 2; }
+  #clench { background: #ffd8d0; }
+  .speed button { flex: 0 0 auto; min-width: 0; padding: 4px 10px; font-size: .8rem; box-shadow: 0 3px 0 var(--ink); }
+  .speed button.on { background: var(--yel); }
+  #queueBox { display: none; margin-top: 8px; padding: 8px; background: #fff0c9; border-radius: 12px; font-size: .85rem; }
+  .foods { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+  .foods button { font-size: .72rem; padding: 6px 2px; line-height: 1.2; }
+  .foods button span { display: block; font-size: 1.7rem; }
+  #log { height: 120px; overflow-y: auto; font-size: .8rem; line-height: 1.45; }
   #log div { border-bottom: 1px dashed var(--line); padding: 2px 0; }
-  .badges { display: flex; flex-wrap: wrap; gap: 6px; font-size: .8rem; }
-  .badge { padding: 3px 9px; border-radius: 999px; border: 2px solid var(--line); opacity: .4; }
+  .sub { font-size: .75rem; opacity: .65; margin-top: 4px; }
+
+  /* dex / ach */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .dex { text-align: center; padding: 8px 4px; border: 2px solid var(--line); border-radius: 12px; font-size: .72rem; background: #fff; }
+  .dex .e { font-size: 2rem; }
+  .dex.off { opacity: .45; filter: grayscale(1); }
+  .dex.leg { border-color: var(--yel); background: #fff7cc; }
+  .badge { display: inline-block; margin: 3px; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--line); opacity: .4; font-size: .8rem; }
   .badge.on { opacity: 1; background: #fff3b0; border-color: var(--warn); }
 
-  #over { display: none; text-align: center; }
-  #over.show { display: block; }
-  #over h2 { margin: 4px 0; color: var(--bad); }
+  /* modal */
+  #ov { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+  #ov.show { display: flex; }
+  #mbox { background: var(--card); border: 4px solid var(--ink); border-radius: 20px; padding: 16px; width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; }
+  #mbox h2 { text-align: center; }
+  #mbox p { margin: 6px 0; }
+  #mbtns { display: grid; gap: 8px; margin-top: 12px; }
+  .stat { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 2px 0; font-size: .9rem; }
+  .shop { display: grid; gap: 6px; margin-top: 8px; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 8px; font-size: .8rem; }
+  .item button { padding: 4px 10px; font-size: .8rem; box-shadow: 0 3px 0 var(--ink); }
+  .pg { height: 40px; margin: 14px 0 6px; }
+  .pg .sweet { position: absolute; top: 0; bottom: 0; background: #9fe0a8; border-left: 2px solid var(--good); border-right: 2px solid var(--good); }
+  .pg .core { position: absolute; top: 0; bottom: 0; background: #3fa34d; opacity: .75; }
+  .pg .mark { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; background: var(--bad); border-radius: 4px; }
+  #pgRes { text-align: center; min-height: 1.5em; font-weight: bold; }
+  .big-e { font-size: 70px; text-align: center; }
 </style>
 </head>
 <body>
 <main>
   <h1>💩 Dylan Poop Simulator 💩</h1>
-  <p class="sub">Feed Dylan. Wait for the pressure. Hit the toilet in the green zone. Don't be late.</p>
-
-  <div class="card stats">
-    <div><b id="sPoops">0</b>Perfect poops</div>
-    <div><b id="sStreak">0</b>Streak</div>
-    <div><b id="sScore">0</b>Score</div>
-    <div><b id="sBest">0</b>Best</div>
+  <div class="tabs">
+    <button class="on" data-tab="play">🎮 Play</button>
+    <button data-tab="dex">📖 Poop-dex</button>
+    <button data-tab="ach">🏆 Trophies</button>
+    <button id="mute">🔊</button>
   </div>
 
-  <div class="card stage" id="stage">
-    <div id="bubble">Dylan is feeling fine 🙂</div>
-    <div id="dylan">🧍</div>
-    <div id="toilet">🚽</div>
-  </div>
+  <section id="tab-play">
+    <div class="card hud">
+      <span>📅 Day <b id="hDay">1</b></span>
+      <span>🕐 <b id="hClock">8:00 AM</b></span>
+      <span>💵 <b id="hCash">$40</b></span>
+      <span>⭐ <b id="hPts">0</b>/<span id="hGoal">80</span></span>
+      <span>🔥 <b id="hStreak">0</b></span>
+    </div>
 
-  <div class="card">
-    <div class="meter-label"><span>🌀 Bathroom urgency</span><span id="pct">0%</span></div>
-    <div class="meter"><div id="fill"></div><div id="zone"></div></div>
-    <div class="hint">Flush in the striped zone for max points. Too early = false alarm. 100% = disaster.</div>
-  </div>
+    <div class="card stage" id="stage">
+      <div id="props"></div><div id="night"></div>
+      <div id="locTag">🏠 Home</div><div id="chip"></div>
+      <div id="bubble">Dylan is feeling fine 🙂</div>
+      <div id="dylan">🙂</div><div id="toilet">🚽</div>
+      <div id="banner">💥 ACCIDENT 💥</div>
+    </div>
 
-  <div class="card">
-    <div class="foods" id="foods"></div>
-    <button id="go">🚽 GO!</button>
-  </div>
+    <div class="card meters">
+      <div class="m big"><span>🌀 Pressure</span><div class="bar"><div class="zone"></div><i class="inc" id="bInc" style="background:none"></i><i id="bP" style="background:var(--good)"></i></div><b id="vP">0%</b></div>
+      <div class="m"><span>💪 Willpower</span><div class="bar"><i id="bW" style="background:var(--blue)"></i></div><b id="vW"></b></div>
+      <div class="m"><span>😎 Dignity</span><div class="bar"><i id="bD" style="background:var(--pink)"></i></div><b id="vD"></b></div>
+      <div class="m"><span>⚡ Energy</span><div class="bar"><i id="bE" style="background:var(--yel)"></i></div><b id="vE"></b></div>
+      <div class="sub">Striped zone (55–90%) = prime poop: biggest score. 100% = accident. Hold 💪 Clench to hold it in.</div>
+    </div>
 
-  <div class="card"><div id="log"></div></div>
+    <div class="card">
+      <div class="row">
+        <button id="find">🚽 Find toilet</button>
+        <button id="clench">💪 Clench (hold)</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="imo">💊 Imodium ×0</button>
+        <span class="row speed" style="flex:1;justify-content:flex-end;flex-wrap:nowrap">
+          <button data-sp="0">⏸</button><button data-sp="1" class="on">▶</button><button data-sp="2">⏩</button><button data-sp="4">⏭</button>
+        </span>
+      </div>
+      <div id="queueBox"></div>
+    </div>
 
-  <div class="card">
-    <div style="margin-bottom:6px;font-size:.85rem">🏆 Achievements</div>
-    <div class="badges" id="badges"></div>
-  </div>
+    <div class="card"><div style="font-size:.85rem;margin-bottom:6px">🍽️ Menu — <b id="menuLoc"></b></div><div class="foods" id="foods"></div></div>
+    <div class="card"><div id="log"></div></div>
+  </section>
 
-  <div class="card" id="over">
-    <h2>💥 ACCIDENT 💥</h2>
-    <p id="overMsg"></p>
-    <button id="again" style="padding:10px 20px">Try again</button>
-  </div>
+  <section id="tab-dex" style="display:none"><div class="card"><h2>📖 Poop-dex <small id="dexCount"></small></h2><div class="grid" id="dexGrid"></div></div></section>
+  <section id="tab-ach" style="display:none"><div class="card"><h2>🏆 Trophies</h2><div id="achList"></div><div class="sub" id="metaStats"></div></div></section>
 </main>
+
+<div id="ov"><div id="mbox"><div id="mbody"></div><div id="mbtns"></div></div></div>
 
 <script>
 (() => {
-  const FOODS = [
-    { id: 'salad',   e: '🥗', n: 'Salad',    p: 8,  d: 6000 },
-    { id: 'burger',  e: '🍔', n: 'Burger',   p: 16, d: 4500 },
-    { id: 'burrito', e: '🌯', n: 'Burrito',  p: 22, d: 3500 },
-    { id: 'beans',   e: '🫘', n: 'Beans',    p: 26, d: 3000 },
-    { id: 'coffee',  e: '☕', n: 'Coffee',   p: 12, d: 1500 },
-    { id: 'chili',   e: '🌶️', n: 'Ghost chili', p: 35, d: 2000 },
-  ];
-  const ACH = [
-    ['first',   '🥇 First poop',          s => s.poops >= 1],
-    ['five',    '🎯 5 perfect poops',     s => s.poops >= 5],
-    ['streak3', '🔥 3 streak',            s => s.streak >= 3],
-    ['bean',    '🫘 Bean master',         s => s.eaten.beans >= 5],
-    ['spicy',   '🌶️ Hot seat',            s => s.eaten.chili >= 3],
-    ['close',   '😰 Cut it close (95%+)', s => s.closeCall],
-    ['fake',    '🚨 False alarm',         s => s.falseAlarm],
-    ['hund',    '💯 100 points',          s => s.score >= 100],
-  ];
-  const $ = id => document.getElementById(id);
-  const save = JSON.parse(localStorage.getItem('dps') || '{}');
-  let s, queue, loop, last, ach = new Set(save.ach || []), best = save.best || 0;
+'use strict';
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
-  const fresh = () => ({ pressure: 0, poops: 0, streak: 0, score: 0, over: false,
-    eaten: Object.fromEntries(FOODS.map(f => [f.id, 0])), closeCall: false, falseAlarm: false });
+// ---------------- data ----------------
+const FOODS = {
+  coffee:  { e: '☕',  n: 'Coffee',      cost: 3,  p: 12, d: 12, en: 10, gas: 0 },
+  salad:   { e: '🥗',  n: 'Salad',       cost: 6,  p: 8,  d: 80, en: 20, gas: 0 },
+  corn:    { e: '🌽',  n: 'Corn',        cost: 4,  p: 14, d: 60, en: 20, gas: 0 },
+  burger:  { e: '🍔',  n: 'Burger',      cost: 8,  p: 16, d: 55, en: 35, gas: 0 },
+  burrito: { e: '🌯',  n: 'Burrito',     cost: 9,  p: 22, d: 40, en: 40, gas: 1 },
+  beans:   { e: '🫘',  n: 'Beans',       cost: 5,  p: 26, d: 32, en: 25, gas: 2 },
+  prune:   { e: '🧃',  n: 'Prune juice', cost: 5,  p: 30, d: 18, en: 5,  gas: 0 },
+  chili:   { e: '🌶️', n: 'Ghost chili', cost: 10, p: 36, d: 25, en: 15, gas: 1 },
+};
+const BASE = { salad: ['Fiber Fern', '🌿'], burger: ['Greasy Slider', '🍔'], burrito: ['Burrito Brick', '🌯'], beans: ['Tooter Torpedo', '🚀'], coffee: ['Espresso Express', '☕'], chili: ["Dragon's Breath", '🐉'], corn: ['Confetti Surprise', '🎊'], prune: ['Prune Tsunami', '🌊'], mixed: ['Mystery Mix', '🎲'] };
+const TIERS = ['Stubborn', 'Solid', 'Silky'];
+const SPECIAL = { golden: ['Golden Nugget', '🏆'], phoenix: ['Photo-Finish Phoenix', '🔥'] };
 
-  // --- sound ---
-  let ac;
-  function tone(f0, f1, dur, type = 'sawtooth', vol = .15) {
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-      o.connect(g).connect(ac.destination); o.start(); o.stop(t + dur);
-    } catch (e) {}
-  }
-  const sfx = {
-    eat: () => tone(500, 800, .12, 'square', .08),
-    rumble: () => tone(90, 50, .4, 'sawtooth', .12),
-    plop: () => { tone(300, 60, .25, 'sine', .25); setTimeout(() => tone(200, 50, .2, 'sine', .2), 150); },
-    flush: () => tone(900, 100, .9, 'sawtooth', .08),
-    bad: () => tone(200, 40, .8, 'sawtooth', .2),
-  };
+const ALL = Object.keys(FOODS);
+const LOCS = [
+  { id: 'home',   n: 'Home',             e: '🏠', start: 480,  bg: ['#ffe9c7', '#d8b98a'], props: '🛋️📺🪴', home: 1, stakes: .4, price: .5, toilet: { walk: 2, q: 0, clean: 1 },    menu: ['coffee', 'salad', 'corn', 'prune', 'beans'] },
+  { id: 'bus',    n: 'The Bus',          e: '🚌', start: 540,  bg: ['#bfe3ff', '#8a8f99'], props: '🪟🪟🪟🪟', stakes: 1, price: 1, toilet: null,                         menu: ['coffee', 'corn'] },
+  { id: 'office', n: 'Office',           e: '🏢', start: 570,  bg: ['#dfe7f1', '#b9b2a4'], props: '🖥️🗄️🪴🖨️', work: 1, stakes: 1, price: 1, toilet: { walk: 9, q: .35, clean: .8 }, menu: ['coffee', 'salad', 'burger', 'corn'] },
+  { id: 'lunch',  n: 'Food Court',       e: '🍟', start: 750,  bg: ['#ffe0b2', '#c9a37a'], props: '🍕🍟🌮🥤', stakes: 1, price: 1.2, toilet: { walk: 6, q: .5, clean: .4 }, menu: ALL },
+  { id: 'office2',n: 'Office (afternoon)',e: '🏢', start: 840,  bg: ['#dfe7f1', '#b9b2a4'], props: '🖥️🗄️🪴🖨️', work: 1, stakes: 1, price: 1, toilet: { walk: 9, q: .35, clean: .8 }, menu: ['coffee', 'salad', 'burger', 'corn'] },
+  { id: 'mall',   n: 'The Mall',         e: '🛍️', start: 1050, bg: ['#f3d9ff', '#c8b9d6'], props: '🛍️👟👗🎧', stakes: 1, price: 1.1, toilet: { walk: 12, q: .6, clean: .5 }, menu: ['burger', 'burrito', 'coffee', 'corn', 'prune', 'beans'] },
+  { id: 'date',   n: 'Fancy Restaurant', e: '🕯️', start: 1140, bg: ['#4a1f2e', '#2b1118'], props: '🕯️🍷🌹🥂', stakes: 2, price: 1.8, toilet: { walk: 4, q: .25, clean: 1 }, menu: ['salad', 'burger', 'burrito', 'chili', 'coffee', 'beans'] },
+  { id: 'home2',  n: 'Home (night)',     e: '🏠', start: 1260, bg: ['#ffe9c7', '#d8b98a'], props: '🛋️📺🪴', home: 1, stakes: .4, price: .5, toilet: { walk: 2, q: 0, clean: 1 }, menu: ['coffee', 'salad', 'corn', 'prune', 'beans'] },
+];
+const DAY_END = 1320;
 
-  // --- ui ---
-  const say = t => $('bubble').textContent = t;
-  function log(t) {
-    const d = document.createElement('div'); d.textContent = t;
-    $('log').prepend(d);
-  }
-  function fx(emoji) {
-    const el = document.createElement('div'); el.className = 'fx'; el.textContent = emoji;
-    el.style.left = (35 + Math.random() * 30) + '%'; el.style.bottom = '70px';
-    $('stage').appendChild(el); setTimeout(() => el.remove(), 1200);
-  }
-  function renderBadges() {
-    $('badges').innerHTML = ACH.map(a => `<span class="badge ${ach.has(a[0]) ? 'on' : ''}">${a[1]}</span>`).join('');
-  }
-  function checkAch() {
-    ACH.forEach(([id, name, test]) => {
-      if (!ach.has(id) && test(s)) {
-        ach.add(id); log('🏆 Unlocked: ' + name); renderBadges();
-        localStorage.setItem('dps', JSON.stringify({ ach: [...ach], best }));
-      }
-    });
-  }
-  function renderStats() {
-    $('sPoops').textContent = s.poops; $('sStreak').textContent = s.streak;
-    $('sScore').textContent = s.score; $('sBest').textContent = best;
-  }
+const UPS = {
+  core:    { e: '🛡️', n: 'Iron Core',       d: '+20 max willpower, slower clench drain', max: 4, cost: l => 40 + 30 * l },
+  squat:   { e: '🪑', n: 'Squatty Potty',   d: 'Wider sweet spot in the push game',      max: 3, cost: l => 35 + 35 * l },
+  fiber:   { e: '🍬', n: 'Fiber Gummies',   d: 'Fewer clogs',                            max: 3, cost: l => 30 + 25 * l },
+  tp:      { e: '🧻', n: 'Premium TP',      d: 'Never run out of TP, +1 dignity/poop',   max: 1, cost: () => 60 },
+  fresh:   { e: '🌸', n: 'Air Freshener',   d: 'Cuts dignity loss from farts/gross loos', max: 2, cost: l => 45 + 40 * l },
+  shoes:   { e: '👟', n: 'Speedy Sneakers', d: '20% faster walk to toilets',             max: 3, cost: l => 50 + 40 * l },
+  plunger: { e: '🪠', n: 'Pro Plunger',     d: 'Easier unclogging',                      max: 2, cost: l => 30 + 30 * l },
+  scope:   { e: '🔮', n: 'Gut Insight',     d: 'See incoming pressure on the meter',     max: 1, cost: () => 70 },
+};
 
-  function mood(p) {
-    if (p < 15) return ['🧍', 'Dylan is feeling fine 🙂'];
-    if (p < 40) return ['🧍', 'Dylan feels a little gurgle…'];
-    if (p < 60) return ['😬', 'Dylan is getting uncomfortable.'];
-    if (p < 85) return ['😖', 'Dylan: "I should probably go."'];
-    if (p < 95) return ['😰', 'DYLAN: "RIGHT. NOW."'];
-    return ['🥵', 'DYLAN IS HOLDING ON FOR DEAR LIFE'];
-  }
+const ACH = [
+  ['first', '🥇 First flush', () => M.cnt.poops >= 1], ['ten', '🔟 10 poops', () => M.cnt.poops >= 10], ['fifty', '🏭 50 poops', () => M.cnt.poops >= 50],
+  ['streak5', '🔥 5-poop streak', () => D && D.streak >= 5], ['photo', '😰 Photo finish (95%+)', () => M.cnt.photo >= 1],
+  ['flawless', '🎯 Flawless push', () => M.cnt.flawless >= 1], ['oops', '💦 First accident', () => M.cnt.accidents >= 1],
+  ['shart', '😳 The shart', () => M.cnt.sharts >= 1], ['beans', '🫘 Bean master (10)', () => M.cnt.beans >= 10],
+  ['plunge', '🪠 Plunger hero (3)', () => M.cnt.unclog >= 3], ['day3', '📅 Survive 3 days', () => M.bestDay >= 3],
+  ['day7', '🏔️ Survive 7 days', () => M.bestDay >= 7], ['rich', '💰 Hold $250', () => R && R.cash >= 250],
+  ['dex10', '📖 10 Poop-dex entries', () => Object.keys(M.dex).length >= 10], ['golden', '🏆 Golden Nugget', () => !!M.dex.golden],
+  ['date', '🕯️ Survive date night', () => M.cnt.date >= 1],
+];
 
-  // --- game ---
-  function eat(f) {
-    if (s.over) return;
-    s.eaten[f.id]++; sfx.eat(); fx(f.e);
-    log(`Dylan eats ${f.n.toLowerCase()} ${f.e}`);
-    queue.push({ at: performance.now() + f.d, p: f.p });
-    checkAch();
-  }
+// ---------------- state ----------------
+const M = Object.assign({ dex: {}, ach: [], best: 0, bestDay: 0, mute: false, cnt: {} }, store.get('dps2_meta', {}));
+['poops', 'beans', 'unclog', 'photo', 'flawless', 'accidents', 'sharts', 'date'].forEach(k => M.cnt[k] = M.cnt[k] || 0);
+let R = null, D = null, modalOpen = false, mini = null, acc = 0, lastT = 0, bubbleUntil = 0, curBubble = '';
+const newRun = () => ({ day: 1, cash: 40, score: 0, dignity: 100, up: Object.fromEntries(Object.keys(UPS).map(k => [k, 0])), items: { imo: 1, pass: 0 } });
+const saveMeta = () => store.set('dps2_meta', M);
+const saveRun = (extra = {}) => store.set('dps2_run', Object.assign({}, R, extra));
+const diff = () => 1 + 0.1 * (R.day - 1);
+const wmax = () => 100 + 20 * R.up.core;
+const goalFor = d => 50 + 30 * d;
+const loc = () => LOCS[D.loc];
+const fmt = t => `${Math.floor(t / 60) % 12 || 12}:${String(t % 60).padStart(2, '0')} ${t < 720 ? 'AM' : 'PM'}`;
 
-  function go() {
-    if (s.over) return;
-    const p = s.pressure;
-    if (p < 15) {
-      s.falseAlarm = true; s.streak = 0; s.score = Math.max(0, s.score - 5);
-      log('🚨 False alarm. Dylan sat there for nothing. (-5)'); say('Dylan stares at the wall. 😐');
-      sfx.flush(); fx('💨');
-    } else {
-      const inZone = p >= 60 && p <= 85;
-      let pts = Math.round(p / 4);
-      if (inZone) pts += 15;
-      if (p >= 95) { s.closeCall = true; pts += 25; }
-      s.streak++; s.poops++;
-      pts += Math.min(s.streak, 10) * 2;
-      s.score += pts;
-      const verdict = p >= 95 ? 'JUST in time!! 😰' : inZone ? 'Perfect timing! 😌' : p < 60 ? 'A bit early, but fine.' : 'Cutting it close!';
-      log(`💩 ${Math.round(p)}% — ${verdict} +${pts}`);
-      say(inZone ? 'Ahhhh. Sweet relief. 😌' : 'Mission accomplished. 💩');
-      sfx.plop(); setTimeout(sfx.flush, 500);
-      fx('💩'); setTimeout(() => fx('💩'), 150); setTimeout(() => fx('🚽'), 300);
-      $('dylan').classList.add('relief'); setTimeout(() => $('dylan').classList.remove('relief'), 650);
-      $('dylan').textContent = '😌';
-    }
-    s.pressure = 0;
-    if (s.score > best) best = s.score;
-    localStorage.setItem('dps', JSON.stringify({ ach: [...ach], best }));
-    checkAch(); renderStats(); draw();
-  }
+function newDay() {
+  D = { t: 480, loc: 0, shift: 0, mode: 'idle', pressure: 8, will: wmax(), energy: 70, queue: [], gut: [], clench: false, walk: null, wait: null, lock: null,
+    evCool: 520, lastEv: '', speed: 1, streak: 0, toiletBroken: 0, over: false, dateAcc: 0,
+    st: { poops: 0, accidents: 0, farts: 0, earned: 0, points: 0, sharts: 0, flawless: 0 } };
+  document.querySelectorAll('.speed button').forEach(b => b.classList.toggle('on', b.dataset.sp === '1'));
+  enterLoc(0, true); renderMenu();
+}
 
-  function accident() {
-    s.over = true; sfx.bad();
-    $('dylan').textContent = '😱'; $('dylan').classList.remove('shake');
-    say('Oh no.'); fx('💩'); fx('💦'); fx('😱');
-    $('overMsg').textContent = `Dylan had ${s.poops} perfect poop${s.poops === 1 ? '' : 's'} and scored ${s.score}. Then… this happened.`;
-    $('over').classList.add('show');
-    log('💥 ACCIDENT. Dylan did not make it.');
-    document.querySelectorAll('button').forEach(b => { if (b.id !== 'again') b.disabled = true; });
-  }
+// ---------------- audio ----------------
+let ac;
+function tone(f0, f1, dur, type = 'sawtooth', vol = .12, delay = 0) {
+  if (M.mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const sfx = {
+  eat: () => tone(500, 800, .12, 'square', .06), rumble: () => tone(90, 45, .5, 'sawtooth', .1),
+  fart: () => { tone(140, 60, .35, 'sawtooth', .12); tone(190, 70, .3, 'square', .05, .05); },
+  plop: () => { tone(300, 60, .25, 'sine', .22); tone(200, 50, .2, 'sine', .18, .15); },
+  flush: () => tone(900, 100, .9, 'sawtooth', .06), bad: () => tone(200, 35, .9, 'sawtooth', .18),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .15, 'triangle', .12, i * .1)), ping: () => tone(880, 1100, .15, 'triangle', .1),
+  hit: () => tone(700, 900, .1, 'triangle', .12), miss: () => tone(200, 120, .15, 'square', .08),
+};
 
-  function draw() {
-    const p = Math.min(100, s.pressure);
-    $('fill').style.width = p + '%';
-    $('fill').style.background = p < 60 ? 'var(--good)' : p < 85 ? 'var(--warn)' : 'var(--bad)';
-    $('pct').textContent = Math.round(p) + '%';
-    if (!s.over) {
-      const [face, text] = mood(p);
-      if (!$('dylan').classList.contains('relief')) $('dylan').textContent = face;
-      if (p > 15 || !$('bubble').textContent.startsWith('Ahhh')) say(text);
-      $('dylan').classList.toggle('shake', p >= 85);
-    }
-  }
+// ---------------- ui helpers ----------------
+function log(t) { const d = document.createElement('div'); d.textContent = `[${fmt(D ? D.t : 480)}] ${t}`; $('log').prepend(d); while ($('log').children.length > 80) $('log').lastChild.remove(); }
+function say(t, ms = 3000) { curBubble = t; bubbleUntil = performance.now() + ms; $('bubble').textContent = t; }
+function fx(e, x) { const el = document.createElement('div'); el.className = 'fx'; el.textContent = e; el.style.left = (x ?? (30 + Math.random() * 40)) + '%'; el.style.bottom = '80px'; $('stage').appendChild(el); setTimeout(() => el.remove(), 1200); }
+function banner(t, ms = 2200) { const b = $('banner'); b.textContent = t; b.style.display = 'block'; setTimeout(() => b.style.display = 'none', ms); }
+function showModal(html, buttons = []) {
+  modalOpen = true; $('mbody').innerHTML = html; const bx = $('mbtns'); bx.innerHTML = '';
+  buttons.forEach(b => { const el = document.createElement('button'); el.innerHTML = b.t; if (b.id) el.id = b.id; if (b.dis) el.disabled = true;
+    el.onclick = () => { if (!b.keep) closeModal(); b.fn && b.fn(); }; bx.appendChild(el); });
+  $('ov').classList.add('show');
+}
+function closeModal() { modalOpen = false; $('ov').classList.remove('show'); }
 
-  let rumbleAt = 0;
-  function tick(now) {
-    const dt = Math.min(100, now - last) / 1000; last = now;
-    if (!s.over) {
-      // digest queued food
-      queue = queue.filter(q => {
-        if (now >= q.at) { s.pressure += q.p; if (q.p >= 22) fx('💨'); return false; }
-        return true;
-      });
-      // slow natural buildup once there's anything in the system
-      if (s.pressure > 0) s.pressure += dt * 0.6;
-      if (s.pressure >= 60 && now > rumbleAt) { sfx.rumble(); rumbleAt = now + 2500; }
-      if (s.pressure >= 100) { s.pressure = 100; draw(); accident(); }
-      else draw();
-    }
-    loop = requestAnimationFrame(tick);
-  }
+// ---------------- economy / stats ----------------
+function gain(n) { R.cash = Math.max(0, R.cash + n); if (n > 0 && D) D.st.earned += n; }
+function hurt(n, soft = false) {
+  let v = n * (loc().stakes);
+  if (soft) v *= (1 - 0.25 * R.up.fresh);
+  R.dignity = clamp(R.dignity - v, 0, 100);
+  if (v >= 1) fx('😳', 25);
+  if (R.dignity <= 0 && !D.over) gameOver();
+}
+function lock(min, reason) { D.lock = { until: D.t + min, reason }; }
 
-  function start() {
-    cancelAnimationFrame(loop);
-    s = fresh(); queue = []; last = performance.now();
-    $('over').classList.remove('show'); $('log').innerHTML = '';
-    document.querySelectorAll('button').forEach(b => b.disabled = false);
-    log('Dylan wakes up. It is a beautiful day. 🌞');
-    renderStats(); renderBadges(); draw();
-    loop = requestAnimationFrame(tick);
-  }
+// ---------------- food ----------------
+function price(id) { return Math.max(1, Math.round(FOODS[id].cost * loc().price)); }
+function eat(id, free) {
+  const f = FOODS[id];
+  if (!free) { if (R.cash < price(id)) return say("Dylan can't afford that. 💸"); gain(-price(id)); }
+  D.energy = clamp(D.energy + f.en, 0, 100); sfx.eat(); fx(f.e);
+  D.queue.push({ at: D.t + Math.round(f.d * rnd(.85, 1.2)), p: f.p, id });
+  if (id === 'beans') M.cnt.beans++;
+  log(`Dylan eats ${f.n.toLowerCase()} ${f.e}${free ? ' (free!)' : ` (-$${price(id)})`}`); saveMeta(); checkAch();
+}
+function renderMenu() {
+  const L = loc(); $('menuLoc').textContent = `${L.e} ${L.n}`;
+  $('foods').innerHTML = L.menu.map(id => `<button data-food="${id}"><span>${FOODS[id].e}</span>${FOODS[id].n}<br>$${price(id)}</button>`).join('');
+}
 
-  $('foods').innerHTML = FOODS.map(f => `<button data-id="${f.id}"><span>${f.e}</span>${f.n}</button>`).join('');
-  $('foods').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (b) eat(FOODS.find(f => f.id === b.dataset.id));
+// ---------------- location / time ----------------
+function enterLoc(i, silent) {
+  const prev = D.loc; D.loc = i; D.lock = null; D.toiletBroken = 0;
+  const L = loc();
+  $('props').textContent = L.props; $('stage').style.background = `linear-gradient(${L.bg[0]} 0 68%, ${L.bg[1]} 68%)`;
+  $('locTag').textContent = `${L.e} ${L.n}`; renderMenu();
+  if (L.id === 'date') D.dateAcc = D.st.accidents;
+  if (LOCS[prev].id === 'date' && L.id === 'home2' && D.st.accidents === D.dateAcc) { M.cnt.date++; log('🕯️ Date night survived with dignity intact!'); }
+  if (!silent) { log(`📍 Dylan arrives: ${L.n}`); say(`Arrived at ${L.n} ${L.e}`); sfx.ping(); }
+}
+
+// ---------------- core simulation ----------------
+function stepMinute() {
+  const L = loc(); D.t++;
+  const nx = LOCS[D.loc + 1];
+  if (nx && D.t >= nx.start + D.shift && D.mode === 'idle') enterLoc(D.loc + 1);
+  if (loc().work && D.t % 60 === 0) { const inc = Math.round(8 * (0.3 + 0.7 * D.energy / 100)); gain(inc); log(`💼 Paycheck +$${inc}${D.energy < 25 ? ' (hangry!)' : ''}`); }
+  D.energy = Math.max(0, D.energy - 0.14);
+  // digestion
+  D.queue = D.queue.filter(q => {
+    if (D.t >= q.at) { D.pressure += q.p * diff() * (D.clench ? .5 : 1); D.gut.push(q.id); if (D.gut.length > 8) D.gut.shift(); if (q.p >= 22) fx('💨'); return false; }
+    return true;
   });
-  $('go').addEventListener('click', go);
-  $('again').addEventListener('click', start);
-  addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); go(); } });
-  start();
+  // clench / willpower
+  if (D.clench) {
+    D.will -= 2.2 * (1 - 0.1 * R.up.core);
+    if (D.will <= 0) { D.will = 0; D.clench = false; log("💥 Dylan's willpower gave out!"); fart(true); }
+  } else D.will = Math.min(wmax(), D.will + 0.4 * (0.4 + 0.6 * D.energy / 100));
+  if (!D.clench && D.pressure > 0) D.pressure += 0.07 * diff();
+  // farts
+  if (!D.clench && D.pressure > 45 && D.mode !== 'post') {
+    const gasy = D.gut.slice(-4).reduce((a, id) => a + FOODS[id].gas, 0);
+    if (Math.random() < (D.pressure - 40) / 800 + gasy * 0.008) fart();
+  }
+  // walking / queue / lock
+  if (D.mode === 'walking') { if (--D.walk.left <= 0) arrive(); }
+  else if (D.mode === 'queue') { if (--D.wait.left <= 0) { log('🚪 A stall opens up!'); sit(); } }
+  if (D.lock && D.t >= D.lock.until) { log('🔓 Dylan is free to go.'); D.lock = null; }
+  // events
+  if (['idle', 'walking', 'queue'].includes(D.mode) && D.t >= D.evCool && Math.random() < 0.03 + 0.004 * (R.day - 1)) triggerEvent();
+  if (D.pressure >= 100 && !D.over) accident();
+  if (D.pressure < 0) D.pressure = 0;
+}
+
+function fart(force) {
+  D.st.farts++; sfx.fart();
+  const sharty = D.pressure > 88 && Math.random() < (force ? .7 : .45), silent = !sharty && !force && Math.random() < .35;
+  D.pressure = Math.max(0, D.pressure - (sharty ? 15 : 4)); fx('💨');
+  if (sharty) { D.st.sharts++; M.cnt.sharts++; D.streak = 0; hurt(12); log('😳 That was NOT just a fart. Shart! (-dignity)'); say('Dylan: "…don\'t look."'); banner('😳 SHART', 1500); saveMeta(); checkAch(); }
+  else if (silent) log('🤫 Silent but deadly… a stranger glances over.');
+  else { hurt(2, true); log(loc().home ? '💨 Dylan rips one. Nobody cares.' : '💨 PFFFT. Heads turn.'); }
+}
+
+function accident() {
+  D.st.accidents++; M.cnt.accidents++; D.streak = 0; sfx.bad(); fx('💦'); fx('😱'); fx('💩');
+  hurt(30); gain(-20); D.pressure = 15; D.clench = false;
+  if (D.mode === 'walking' || D.mode === 'queue') { D.mode = 'idle'; D.walk = D.wait = null; }
+  log('💥 ACCIDENT! Dylan did not make it. (-$20 dry cleaning)'); banner('💥 ACCIDENT 💥');
+  $('stage').classList.remove('hit'); void $('stage').offsetWidth; $('stage').classList.add('hit');
+  saveMeta(); checkAch();
+}
+
+// ---------------- toilet flow ----------------
+function canFind() {
+  const L = loc();
+  if (D.mode !== 'idle') return 'busy';
+  if (!L.toilet) return 'No toilet here!';
+  if (D.lock && D.t < D.lock.until) return `🔒 ${D.lock.reason} (${D.lock.until - D.t}m)`;
+  return '';
+}
+function startWalk(minutes, noQ) {
+  D.mode = 'walking'; D.wait = null;
+  const w = Math.max(1, Math.round(minutes * (1 - 0.2 * R.up.shoes) * (D.toiletBroken > D.t ? 2 : 1)));
+  D.walk = { left: w, total: w, noQ };
+  log(`🚶 Dylan heads for the toilet (${w} min)…`); say('Gotta go gotta go gotta go!');
+}
+function arrive() {
+  D.walk && (D.walk.left = 0);
+  const L = loc(), q = L.toilet.q * (1 + 0.05 * (R.day - 1));
+  if (!D.walk.noQ && Math.random() < q) { D.mode = 'queue'; D.wait = { left: ri(3, 9) }; log('🧍🧍 There\'s a queue for the toilet…'); say('Occupied. 😬'); }
+  else sit();
+}
+function sit() {
+  D.mode = 'sitting'; D.walk = D.wait = null; D.clench = false;
+  const L = loc(); $('dylan').textContent = '🚽';
+  if (D.pressure < 14) { sfx.miss(); log('😐 False alarm. Nothing happens.'); hurt(1, true); say('Dylan stares at the wall.'); return post(5); }
+  if (!L.home && !R.up.tp && Math.random() < .1) {
+    return showModal('<h2>🧻 NO TOILET PAPER!</h2><p>The roll is empty. Dylan stares into the void.</p>', [
+      { t: 'Use a sock 🧦 (-8 dignity)', fn: () => { hurt(8); log('🧦 Dylan sacrifices a sock.'); pushGame(); } },
+      { t: 'Yell for help 📣 (50%: a stranger helps)', fn: () => { if (Math.random() < .5) { log('🧻 A kind stranger slides a roll under the door.'); hurt(3); } else { hurt(12); log('🤐 Nobody came. Yikes.'); } pushGame(); } }]);
+  }
+  pushGame();
+}
+function post(n) { D.mode = 'post'; for (let i = 0; i < n && !D.over; i++) stepMinute(); if (!D.over) D.mode = 'idle'; }
+
+// ---------------- minigames ----------------
+function pushGame() {
+  const base = 0.22 + 0.07 * R.up.squat; let i = 0, total = 0, pos = 0, dir = 1, center, w, speed, last = performance.now(), done = false;
+  const next = () => { speed = 0.85 + 0.35 * i; w = Math.max(.1, base - 0.04 * i); center = rnd(.2 + w / 2, .8 - w / 2);
+    $('pgS').style.left = (center - w / 2) * 100 + '%'; $('pgS').style.width = w * 100 + '%'; $('pgC').style.left = (center - w / 6) * 100 + '%'; $('pgC').style.width = w / 3 * 100 + '%';
+    $('pgInfo').textContent = `Push ${i + 1} / 3 — hit the green zone!`; };
+  showModal('<h2>🚽 PUSH!</h2><p id="pgInfo" style="text-align:center"></p><div class="bar pg"><div class="sweet" id="pgS"></div><div class="core" id="pgC"></div><div class="mark" id="pgM"></div></div><div id="pgRes">&nbsp;</div><div class="sub" style="text-align:center">Space / tap PUSH when the marker is in the green. Dark centre = perfect.</div>',
+    [{ t: '💪 PUSH!', keep: true, fn: hit }]);
+  next();
+  function hit() {
+    if (done) return; const d = Math.abs(pos - center); let s, txt;
+    if (d < w / 6) { s = 2; txt = '🎯 PERFECT!'; sfx.hit(); } else if (d < w / 2) { s = 1; txt = '👍 Good'; sfx.hit(); } else { s = 0; txt = '💨 Miss…'; sfx.miss(); }
+    total += s; $('pgRes').textContent = txt; i++;
+    if (i >= 3) { done = true; mini = null; setTimeout(() => { closeModal(); finishPoop(total); }, 500); } else next();
+  }
+  mini = { hit };
+  (function loop(now) {
+    if (done) return; pos += dir * speed * (now - last) / 1000; last = now;
+    if (pos >= 1) { pos = 1; dir = -1; } if (pos <= 0) { pos = 0; dir = 1; }
+    const m = $('pgM'); if (m) m.style.left = pos * 100 + '%'; requestAnimationFrame(loop);
+  })(performance.now());
+}
+
+function plungeGame(cb) {
+  const need = Math.max(5, 10 - 2 * R.up.plunger); let n = 0, tl = 4000, last = performance.now(), done = false;
+  showModal(`<h2>🪠 CLOGGED!!</h2><p style="text-align:center">Mash PLUNGE (or Space) ${need} times before time runs out!</p><div class="bar" style="height:30px"><i id="plB" style="background:var(--blue)"></i></div><div id="plT" class="sub" style="text-align:center"></div>`,
+    [{ t: '🪠 PLUNGE!', keep: true, fn: hit }]);
+  function hit() { if (done) return; n++; sfx.hit(); $('plB').style.width = Math.min(100, n / need * 100) + '%'; if (n >= need) fin(true); }
+  function fin(ok) { done = true; mini = null; closeModal(); cb(ok); }
+  mini = { hit };
+  (function loop(now) { if (done) return; tl -= now - last; last = now; const t = $('plT'); if (t) t.textContent = (Math.max(0, tl) / 1000).toFixed(1) + 's';
+    if (tl <= 0) return fin(false); requestAnimationFrame(loop); })(performance.now());
+}
+
+// ---------------- poop results ----------------
+function classify(q, pr) {
+  if (Math.random() < 0.03) return { key: 'golden', name: SPECIAL.golden[0], e: SPECIAL.golden[1], tier: 'Legendary', leg: true };
+  if (pr >= 93 && q >= .66) return { key: 'phoenix', name: SPECIAL.phoenix[0], e: SPECIAL.phoenix[1], tier: 'Legendary', leg: true };
+  const c = {}; D.gut.forEach(id => c[id] = (c[id] || 0) + 1);
+  let top = 'mixed', n = 0; Object.entries(c).forEach(([k, v]) => { if (v > n) { n = v; top = k; } });
+  const ti = q < .4 ? 0 : q < .8 ? 1 : 2;
+  return { key: `${top}:${ti}`, name: `${TIERS[ti]} ${BASE[top][0]}`, e: BASE[top][1], tier: TIERS[ti] };
+}
+
+function finishPoop(score) {
+  const q = score / 6, pr = D.pressure, L = loc();
+  const mult = pr < 30 ? .5 : pr < 55 ? 1 : pr <= 90 ? 1.5 : 1.25;
+  const combo = 1 + 0.1 * Math.min(D.streak, 10), flawless = score === 6;
+  let pts = Math.round((10 + pr / 2) * (0.4 + q) * mult * combo * (flawless ? 1.5 : 1));
+  const kind = classify(q, pr);
+  const gutHad = D.gut.slice(-5).filter(id => ['beans', 'chili', 'burrito', 'prune'].includes(id)).length;
+  const clogChance = Math.max(0, (pr - 50) / 120 + 0.06 * gutHad - 0.12 * R.up.fiber - 0.05 * q);
+  const after = flooded => {
+    if (flooded) pts = Math.round(pts / 2);
+    D.pressure = q >= .8 ? 0 : pr * (1 - q) * 0.5; D.gut = [];
+    D.streak++; D.st.poops++; D.st.points += pts; M.cnt.poops++; if (flawless) { M.cnt.flawless++; D.st.flawless++; } if (pr >= 95) M.cnt.photo++;
+    const cash = Math.round(pts / 5); gain(cash);
+    const isNew = !M.dex[kind.key]; M.dex[kind.key] = (M.dex[kind.key] || 0) + 1;
+    if (!L.toilet.clean || L.toilet.clean < .6) hurt(3, true); else if (q >= .8) R.dignity = clamp(R.dignity + 2, 0, 100);
+    if (R.up.tp) R.dignity = clamp(R.dignity + 1, 0, 100);
+    sfx.plop(); setTimeout(sfx.flush, 500); fx('💩'); setTimeout(() => fx('🚽'), 200);
+    saveMeta(); checkAch();
+    const verdict = flawless ? '🎯 FLAWLESS!' : q >= .8 ? '😌 Sweet relief.' : q >= .4 ? '🙂 Respectable.' : '😤 A struggle.';
+    const prime = pr >= 55 && pr <= 90 ? 'Prime timing! 🔥' : pr > 90 ? 'Photo finish!! 😰' : pr < 30 ? 'Way too early…' : 'Decent timing.';
+    showModal(`<div class="big-e">${kind.e}</div><h2>${kind.name}</h2>${isNew ? '<p style="text-align:center;color:var(--good)"><b>✨ NEW Poop-dex entry! ✨</b></p>' : ''}
+      <p style="text-align:center">${verdict} ${prime}</p>
+      <div class="stat"><span>Pressure at flush</span><b>${Math.round(pr)}%</b></div>
+      <div class="stat"><span>Push quality</span><b>${score}/6${flawless ? ' 🎯' : ''}</b></div>
+      <div class="stat"><span>Streak bonus</span><b>×${combo.toFixed(1)}</b></div>
+      <div class="stat"><span>Points</span><b>+${pts}</b></div><div class="stat"><span>Cash</span><b>+$${cash}</b></div>
+      ${flooded ? '<p style="color:var(--bad)">🌊 Flooded the bathroom: half points, plumber called.</p>' : ''}`,
+      [{ t: 'Wash hands & continue 🧼', fn: () => { $('dylan').classList.add('relief'); setTimeout(() => $('dylan').classList.remove('relief'), 650); say(q >= .8 ? 'Ahhhh. Sweet relief. 😌' : 'Mission accomplished.'); post(8); } }]);
+    log(`💩 ${kind.name} — ${Math.round(pr)}% — +${pts} pts`);
+  };
+  if (Math.random() < clogChance) plungeGame(ok => { if (ok) { M.cnt.unclog++; log('🪠 Unclogged! Hero.'); after(false); } else { hurt(10, true); gain(-10); log('🌊 The toilet overflowed. -$10 plumber.'); after(true); } });
+  else after(false);
+}
+
+// ---------------- events ----------------
+const EVENTS = [
+  { id: 'meeting', where: ['office', 'office2'], title: '📅 Surprise meeting!', text: 'Your boss calls an impromptu 30-minute meeting. Nobody leaves the room.', ch: [
+    ['Attend (+$15, no toilet for 30 min)', () => { lock(30, 'In a meeting'); gain(15); log('📅 Dylan sits through the meeting, clenching.'); }],
+    ['"Bathroom emergency!" (-$10, -6 dignity)', () => { gain(-10); hurt(6); log('🏃 Dylan bolts from the meeting. The boss is NOT pleased.'); }]] },
+  { id: 'burrito', where: ['office', 'lunch', 'office2', 'mall'], title: '🌯 Free burrito!', text: 'A coworker has a spare burrito. "It\'s a little… old, but it\'s free!"', ch: [
+    ['Accept 🌯 (free energy, free pressure)', () => eat('burrito', true)], ['Politely decline', () => log('Dylan declines the mystery burrito. Wise.')]] },
+  { id: 'elevator', where: ['office', 'office2', 'mall'], title: '🛗 Stuck in the elevator!', text: 'The elevator lurches to a halt between floors.', ch: [
+    ['Wait it out (15 min stuck)', () => { lock(15, 'Stuck in elevator'); log('🛗 Stuck in the elevator…'); }],
+    ['Press emergency button (8 min, -5 dignity)', () => { lock(8, 'Stuck in elevator'); hurt(5); log('🔔 Alarm blares. Everybody stares.'); }]] },
+  { id: 'traffic', where: ['bus'], title: '🚦 Traffic jam!', text: 'The bus is going nowhere. There is no toilet on board.', ch: [['Oh no…', () => { D.shift += 25; lock(25, 'Stuck in traffic'); log('🚦 +25 min stuck on the bus.'); }]] },
+  { id: 'wings', where: ['date'], title: '🌶️ Spicy wings!', text: 'Your date orders ghost-pepper wings and dares you to match them.', ch: [
+    ['Eat them (+8 dignity, brave!)', () => { eat('chili', true); R.dignity = clamp(R.dignity + 8, 0, 100); log('🔥 Dylan impresses their date.'); }], ['Refuse (-3 dignity)', () => { hurt(3); log('😬 "Not into spicy?" Awkward.'); }]] },
+  { id: 'sample', where: ['mall', 'lunch'], title: '🥣 Mystery sample!', text: 'A stranger offers you a free sample of… something.', ch: [
+    ['Try it!', () => eat(pick(ALL), true)], ['Pass', () => log('Dylan passes on the sample.')]] },
+  { id: 'ooo', where: ['office', 'mall', 'lunch', 'office2'], title: '🚧 Restroom out of order', text: 'The nearest bathroom is closed. The next one is much farther away.', ch: [['Ugh.', () => { D.toiletBroken = D.t + 45; log('🚧 Toilet walks take twice as long for 45 min.'); }]] },
+  { id: 'twenty', where: ['*'], title: '💵 Lucky find!', text: 'Dylan spots a crumpled $20 on the ground.', ch: [['Pocket it!', () => { gain(20); sfx.win(); log('💵 +$20!'); }]] },
+  { id: 'mom', where: ['*'], title: '📞 Mom is calling', text: 'Mom never calls at a good time.', ch: [
+    ['Answer (10 min, +3 dignity)', () => { lock(10, 'On the phone with Mom'); R.dignity = clamp(R.dignity + 3, 0, 100); log('📞 Mom talks. And talks.'); }], ['Let it ring (-2 dignity)', () => { hurt(2); log('📵 Mom will remember this.'); }]] },
+  { id: 'contest', where: ['lunch', 'mall'], title: '🫘 Bean-eating contest!', text: '"Eat THREE cans of beans, win $40!" a stranger shouts. The crowd is chanting.', ch: [
+    ['ACCEPT (+$40, +3 beans)', () => { eat('beans', true); eat('beans', true); eat('beans', true); gain(40); sfx.win(); log('🏅 Dylan wins $40. His stomach already regrets it.'); }], ['Decline', () => log('Dylan declines. Smart.')]] },
+];
+function triggerEvent() {
+  const id = loc().id, pool = EVENTS.filter(e => (e.where.includes('*') || e.where.includes(id)) && e.id !== D.lastEv);
+  if (!pool.length) return; const ev = pick(pool); D.lastEv = ev.id; D.evCool = D.t + 45; sfx.ping();
+  showModal(`<h2>${ev.title}</h2><p>${ev.text}</p>`, ev.ch.map(c => ({ t: c[0], fn: c[1] })));
+}
+
+// ---------------- day flow ----------------
+function gameOver() {
+  D.over = true; D.mode = 'over'; M.best = Math.max(M.best, R.score + D.st.points); saveMeta(); store.set('dps2_run', null); sfx.bad();
+  showModal(`<div class="big-e">🏕️</div><h2>Dignity: 0</h2><p style="text-align:center">Dylan has been so thoroughly humiliated that he quit society and moved to a remote cabin with his own private outhouse.</p>
+    <div class="stat"><span>Days survived</span><b>${R.day - 1}</b></div><div class="stat"><span>Total score</span><b>${R.score + D.st.points}</b></div><div class="stat"><span>Best score</span><b>${M.best}</b></div>`,
+    [{ t: '🔄 New game', fn: startGame }]);
+}
+
+function endDay() {
+  D.mode = 'between'; D.clench = false; D.walk = D.wait = null;
+  const goal = goalFor(R.day), pts = D.st.points, ratio = pts / goal, met = ratio >= 1;
+  R.score += pts; M.bestDay = Math.max(M.bestDay, R.day); M.best = Math.max(M.best, R.score);
+  const grade = ratio >= 2 ? 'S' : ratio >= 1.4 ? 'A' : ratio >= 1 ? 'B' : ratio >= .6 ? 'C' : 'F';
+  if (met) { gain(50); R.dignity = clamp(R.dignity + 10, 0, 100); sfx.win(); } else { R.dignity = clamp(R.dignity - 10, 0, 100); }
+  R.dignity = clamp(R.dignity + 15, 0, 100);
+  checkAch(); saveMeta();
+  if (R.dignity <= 0) return gameOver();
+  const dayNum = R.day; saveRun({ day: dayNum + 1 });
+  const sum = () => `<h2>🌙 Day ${dayNum} complete — Grade ${grade}</h2>
+    <p style="text-align:center">${met ? '✅ Goal met! +$50 bonus, +10 dignity.' : '❌ Goal missed. Performance review: −10 dignity.'} (+15 dignity for sleeping)</p>
+    <div class="stat"><span>Points today</span><b>${pts} / ${goal}</b></div><div class="stat"><span>Poops</span><b>${D.st.poops} (flawless: ${D.st.flawless})</b></div>
+    <div class="stat"><span>Accidents / sharts / farts</span><b>${D.st.accidents} / ${D.st.sharts} / ${D.st.farts}</b></div>
+    <div class="stat"><span>Dignity</span><b>${Math.round(R.dignity)}%</b></div><div class="stat"><span>Cash</span><b>$${R.cash}</b></div>
+    <h3 style="margin:10px 0 0">🛒 Shop</h3><div class="shop">
+    ${Object.entries(UPS).map(([k, u]) => { const l = R.up[k], mx = l >= u.max; return `<div class="item"><div>${u.e} <b>${u.n}</b> ${'●'.repeat(l)}${'○'.repeat(u.max - l)}<br><small>${u.d}</small></div><button data-buy="${k}" ${mx || R.cash < u.cost(l) ? 'disabled' : ''}>${mx ? 'MAX' : '$' + u.cost(l)}</button></div>`; }).join('')}
+    <div class="item"><div>💊 <b>Imodium</b> (have ${R.items.imo})<br><small>Instantly −45 pressure, delays digestion 30 min</small></div><button data-buy="imo" ${R.cash < 25 ? 'disabled' : ''}>$25</button></div>
+    <div class="item"><div>🎟️ <b>Queue Pass</b> (have ${R.items.pass})<br><small>Skip a toilet queue</small></div><button data-buy="pass" ${R.cash < 20 ? 'disabled' : ''}>$20</button></div></div>`;
+  const refresh = () => { $('mbody').innerHTML = sum(); };
+  showModal(sum(), [{ t: `☀️ Start Day ${dayNum + 1}`, fn: () => { R.day++; startDay(); } }]);
+  $('mbody').onclick = e => {
+    const k = e.target.dataset && e.target.dataset.buy; if (!k) return;
+    if (k === 'imo' || k === 'pass') { const c = k === 'imo' ? 25 : 20; if (R.cash < c) return; R.cash -= c; R.items[k]++; }
+    else { const u = UPS[k], l = R.up[k]; if (l >= u.max || R.cash < u.cost(l)) return; R.cash -= u.cost(l); R.up[k]++; }
+    sfx.ping(); saveRun({ day: dayNum + 1 }); refresh(); checkAch();
+  };
+}
+
+function startDay() {
+  $('mbody').onclick = null; newDay(); render();
+  const g = goalFor(R.day);
+  showModal(`<h2>☀️ Day ${R.day}</h2><p style="text-align:center">Score <b>${g}</b> points today by pooping at the right moment.</p>
+    <p>• Eat to build pressure (food takes time to digest).<br>• Find a toilet — it takes time to get there, and queues happen!<br>• Flush in the <b>55–90%</b> zone for max points, but <b>100% = accident</b>.<br>• Hold <b>Clench</b> to buy time (drains willpower).<br>• Earn $ at work, spend it at the shop each night.</p>
+    <p class="sub">Keys: Space = find toilet / push, Hold C or Shift = clench, P = pause, 1/2/3 = speed.</p>`, [{ t: "Let's go! 💩", fn: () => {} }]);
+}
+
+function startGame() { R = newRun(); saveRun(); startDay(); }
+
+function title() {
+  const saved = store.get('dps2_run', null);
+  const btns = [];
+  if (saved && saved.day > 1) btns.push({ t: `▶️ Continue — Day ${saved.day}`, fn: () => { R = saved; startDay(); } });
+  btns.push({ t: saved && saved.day > 1 ? '🔄 New game' : '▶️ Start', fn: startGame });
+  showModal(`<div class="big-e">💩</div><h2>Dylan Poop Simulator</h2><p style="text-align:center">Guide Dylan through a day of eating, working, commuting and… urgent bathroom needs. Time your flushes, collect every poop in the Poop-dex, and don't lose your dignity.</p><p class="sub" style="text-align:center">Best score: ${M.best} · Best day: ${M.bestDay}</p>`, btns);
+  // placeholder run so the UI has something to render behind the modal
+  R = R || newRun(); if (!D) newDay(); render();
+}
+
+// ---------------- achievements / tabs ----------------
+function checkAch() {
+  ACH.forEach(([id, name, test]) => { if (!M.ach.includes(id) && D && R && test()) { M.ach.push(id); saveMeta(); sfx.win(); log(`🏆 Trophy: ${name}`); if (!modalOpen) banner('🏆 ' + name.replace(/^\S+ /, ''), 1800); } });
+}
+function renderDex() {
+  const items = [];
+  Object.keys(BASE).forEach(b => TIERS.forEach((t, i) => items.push([`${b}:${i}`, `${t} ${BASE[b][0]}`, BASE[b][1], 0])));
+  Object.entries(SPECIAL).forEach(([k, v]) => items.push([k, v[0], v[1], 1]));
+  const got = items.filter(i => M.dex[i[0]]).length; $('dexCount').textContent = `(${got}/${items.length})`;
+  $('dexGrid').innerHTML = items.map(([k, n, e, leg]) => M.dex[k] ? `<div class="dex ${leg ? 'leg' : ''}"><div class="e">${e}</div><b>${n}</b><br>×${M.dex[k]}</div>` : `<div class="dex off"><div class="e">❓</div>???</div>`).join('');
+}
+function renderAch() {
+  $('achList').innerHTML = ACH.map(a => `<span class="badge ${M.ach.includes(a[0]) ? 'on' : ''}">${a[1]}</span>`).join('');
+  $('metaStats').textContent = `Total poops: ${M.cnt.poops} · Accidents: ${M.cnt.accidents} · Sharts: ${M.cnt.sharts} · Unclogs: ${M.cnt.unclog} · Best score: ${M.best} · Best day: ${M.bestDay}`;
+}
+
+// ---------------- render ----------------
+function mood(p) {
+  if (p < 15) return ['🙂', 'Dylan is feeling fine.'];
+  if (p < 40) return ['😐', 'A little gurgle…'];
+  if (p < 60) return ['😬', 'Getting uncomfortable.'];
+  if (p < 85) return ['😖', 'Dylan: "I should probably go."'];
+  if (p < 95) return ['😰', 'DYLAN: "RIGHT. NOW."'];
+  return ['🥵', 'HOLDING ON FOR DEAR LIFE'];
+}
+function render() {
+  if (!D || !R) return;
+  const p = clamp(D.pressure, 0, 100), L = loc();
+  $('hDay').textContent = R.day; $('hClock').textContent = fmt(Math.min(D.t, DAY_END)); $('hCash').textContent = '$' + R.cash;
+  $('hPts').textContent = D.st.points; $('hGoal').textContent = goalFor(R.day); $('hStreak').textContent = D.streak;
+  $('bP').style.width = p + '%'; $('bP').style.background = p < 55 ? 'var(--good)' : p < 85 ? 'var(--warn)' : 'var(--bad)'; $('vP').textContent = Math.round(p) + '%';
+  const inc = R.up.scope ? D.queue.reduce((a, q) => a + q.p * diff(), 0) : 0;
+  $('bInc').style.background = inc ? '' : 'none'; $('bInc').style.width = clamp(p + inc, 0, 100) + '%';
+  $('bW').style.width = D.will / wmax() * 100 + '%'; $('vW').textContent = Math.round(D.will);
+  $('bD').style.width = R.dignity + '%'; $('vD').textContent = Math.round(R.dignity); $('bE').style.width = D.energy + '%'; $('vE').textContent = Math.round(D.energy);
+  // stage
+  const dy = $('dylan'); let x = 40;
+  if (D.mode === 'walking') x = 15 + (1 - D.walk.left / D.walk.total) * 67;
+  else if (D.mode === 'queue') x = 70; else if (D.mode === 'sitting' || D.mode === 'post') x = 87;
+  dy.style.left = x + '%';
+  const [face, quip] = mood(p);
+  if (!dy.classList.contains('relief')) dy.textContent = D.mode === 'sitting' ? '😣' : D.over ? '🏕️' : face;
+  dy.classList.toggle('shake', p >= 85); dy.classList.toggle('clench', D.clench);
+  $('toilet').textContent = D.toiletBroken > D.t ? '🚧' : (L.toilet ? '🚽' : '🚫');
+  $('night').style.opacity = clamp((D.t - 1000) / 320, 0, 1) * 0.55;
+  if (performance.now() > bubbleUntil) $('bubble').textContent = D.clench ? '💪 CLENCHING…' : D.mode === 'queue' ? 'In the queue… 🙏' : quip;
+  const chip = $('chip'); const lk = D.lock && D.t < D.lock.until ? `🔒 ${D.lock.reason} (${D.lock.until - D.t}m)` : '';
+  chip.style.display = lk ? 'block' : 'none'; chip.textContent = lk;
+  // controls
+  const f = canFind(), fb = $('find');
+  fb.disabled = !!f; fb.textContent = D.mode === 'walking' ? `🚶 Walking… ${D.walk.left}m` : D.mode === 'queue' ? '⏳ In queue…' : f && f !== 'busy' ? f : '🚽 Find toilet';
+  $('clench').disabled = (D.will <= 2 && !D.clench) || ['sitting', 'between', 'over', 'post'].includes(D.mode);
+  $('clench').textContent = `💪 Clench (hold) ${Math.round(D.will)}`;
+  $('imo').textContent = `💊 Imodium ×${R.items.imo}`; $('imo').disabled = R.items.imo < 1 || D.mode === 'sitting' || modalOpen;
+  const qb = $('queueBox');
+  if (D.mode === 'queue') {
+    qb.style.display = 'block';
+    qb.innerHTML = `⏳ Waiting for a stall: ~${D.wait.left} min.<div class="row" style="margin-top:6px"><button data-q="other">🚶 Other restroom (+6m)</button><button data-q="pass" ${R.items.pass < 1 ? 'disabled' : ''}>🎟️ Queue Pass ×${R.items.pass}</button></div>`;
+  } else qb.style.display = 'none';
+  const canEat = ['idle', 'walking', 'queue'].includes(D.mode) && !modalOpen;
+  document.querySelectorAll('#foods button').forEach(b => b.disabled = !canEat || R.cash < price(b.dataset.food));
+}
+
+function frame(now) {
+  const dt = Math.min(120, now - lastT); lastT = now;
+  if (D && R && !modalOpen && D.speed > 0 && !D.over && ['idle', 'walking', 'queue'].includes(D.mode)) {
+    acc += dt * D.speed;
+    const MIN_MS = 300;
+    while (acc >= MIN_MS) {
+      acc -= MIN_MS; stepMinute();
+      if (modalOpen || D.over) { acc = 0; break; }
+      if (D.t >= DAY_END) { endDay(); acc = 0; break; }
+    }
+  }
+  render(); requestAnimationFrame(frame);
+}
+
+// ---------------- input ----------------
+function doFind() { if (!modalOpen && !canFind()) startWalk(loc().toilet.walk); }
+function setClench(v) { if (!D || modalOpen) return; if (v && (D.will <= 2 || ['sitting', 'post', 'between', 'over'].includes(D.mode))) return; D.clench = v; $('clench').classList.toggle('held', v); }
+$('find').onclick = doFind;
+$('clench').addEventListener('pointerdown', e => { e.preventDefault(); setClench(true); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('clench').addEventListener(ev, () => setClench(false)));
+$('imo').onclick = () => { if (R.items.imo < 1) return; R.items.imo--; D.pressure = Math.max(0, D.pressure - 45); D.queue.forEach(q => q.at += 30); sfx.ping(); log('💊 Imodium! Pressure −45, digestion delayed 30 min.'); saveRun(); };
+$('foods').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) eat(b.dataset.food); };
+$('queueBox').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.q === 'pass' && R.items.pass > 0) { R.items.pass--; log('🎟️ Dylan flashes the Queue Pass and cuts the line.'); sit(); }
+  else if (b.dataset.q === 'other') startWalk(6, true); };
+document.querySelectorAll('.speed button').forEach(b => b.onclick = () => { D.speed = +b.dataset.sp; document.querySelectorAll('.speed button').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs [data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  ['play', 'dex', 'ach'].forEach(t => $('tab-' + t).style.display = t === b.dataset.tab ? '' : 'none');
+  renderDex(); renderAch();
+});
+$('mute').onclick = () => { M.mute = !M.mute; $('mute').textContent = M.mute ? '🔇' : '🔊'; saveMeta(); };
+$('mute').textContent = M.mute ? '🔇' : '🔊';
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.code === 'Space') { e.preventDefault(); if (mini) mini.hit(); else if (!modalOpen) doFind(); }
+  else if (e.code === 'KeyC' || e.key === 'Shift') setClench(true);
+  else if (e.code === 'KeyP' && D && !modalOpen) { D.speed = D.speed ? 0 : 1; document.querySelectorAll('.speed button').forEach(x => x.classList.toggle('on', +x.dataset.sp === D.speed)); }
+  else if (['Digit1', 'Digit2', 'Digit3'].includes(e.code) && D && !modalOpen) { D.speed = [1, 2, 4][+e.code.slice(5) - 1]; document.querySelectorAll('.speed button').forEach(x => x.classList.toggle('on', +x.dataset.sp === D.speed)); }
+});
+addEventListener('keyup', e => { if (e.code === 'KeyC' || e.key === 'Shift') setClench(false); });
+addEventListener('blur', () => setClench(false));
+
+window.DPS = { get D() { return D; }, get R() { return R; }, get M() { return M; }, stepMinute, eat, endDay, startGame, triggerEvent, fart, accident };
+title(); requestAnimationFrame(t => { lastT = t; requestAnimationFrame(frame); });
 })();
 </script>
 </body>
